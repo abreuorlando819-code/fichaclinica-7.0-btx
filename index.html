@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BTX Docs Saúde — Simples (Offline/PWA)</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#0f172a;
+      --stroke:rgba(255,255,255,.10);
+      --txt:#e5e7eb;
+      --muted:#9ca3af;
+      --acc:#38bdf8;   /* azul BTX */
+      --acc2:#22c55e;  /* verde ação */
+      --warn:#ffcc66;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      background:linear-gradient(180deg,#050812, #0b1220 35%, #070a12);
+      color:var(--txt);
+    }
+    header{
+      padding:16px 14px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      position:sticky; top:0;
+      backdrop-filter: blur(10px);
+      background:rgba(5,8,18,.78);
+      z-index:10;
+    }
+    .wrap{max-width:1020px;margin:0 auto;padding:14px}
+    .top{
+      display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap
+    }
+    h1{font-size:16px;margin:0}
+    .sub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+    .pill{
+      font-size:11px; padding:6px 10px; border-radius:999px;
+      border:1px solid rgba(56,189,248,.22);
+      background:rgba(56,189,248,.08);
+      color:#dbeafe;
+    }
+
+    .grid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+
+    .card{
+      background:rgba(15,23,42,.9);
+      border:1px solid rgba(56,189,248,.18);
+      border-radius:14px;
+      padding:14px;
+      box-shadow:0 10px 26px rgba(0,0,0,.25);
+    }
+    .card h2{margin:0 0 10px;font-size:14px}
+    .row{display:grid;grid-template-columns:1fr;gap:10px}
+    @media(min-width:520px){.row{grid-template-columns:1fr 1fr}}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input,textarea,select{
+      width:100%;
+      padding:10px 10px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.10);
+      background:#0b1220;
+      color:var(--txt);
+      outline:none;
+    }
+    textarea{min-height:110px;resize:vertical}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+    button{
+      border:0; padding:10px 12px; border-radius:12px; cursor:pointer;
+      color:#06101a;
+      background:linear-gradient(90deg,var(--acc2),#86efac);
+      font-weight:800;
+    }
+    button.secondary{
+      background:linear-gradient(90deg,var(--acc),#a5f3fc);
+      color:#071018;
+    }
+    button.ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,.16);
+      color:var(--txt);
+      font-weight:650;
+    }
+    button.warn{
+      background:linear-gradient(90deg,var(--warn),#ffd9a6);
+      color:#1b1205;
+      font-weight:900;
+    }
+    .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.35}
+    .footer{padding:12px 0;color:var(--muted);font-size:12px}
+    .divider{height:1px;background:rgba(255,255,255,.06);margin:10px 0}
+
+    /* impressão */
+    #printArea{display:none}
+    @media print{
+      body{background:#fff;color:#000}
+      header,.no-print{display:none !important}
+      #printArea{display:block !important}
+      .print-doc{
+        font-family: Arial, Helvetica, sans-serif;
+        padding:22px;
+        border:1px solid #000;
+      }
+      .p-brand{
+        display:flex;justify-content:space-between;align-items:center;
+        margin-bottom:10px;
+      }
+      .p-brand .left{font-weight:900;font-size:12px}
+      .p-brand .right{font-size:11px}
+      .p-title{font-size:18px;font-weight:900;margin:0 0 6px}
+      .p-sub{font-size:12px;margin:0 0 6px;color:#222}
+      .p-file{font-size:11px;margin:0 0 12px;color:#444}
+      .p-line{border-top:1px solid #000;margin:10px 0 12px}
+      .p-row{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin:6px 0}
+      .p-row b{min-width:130px;display:inline-block}
+      .p-block{margin:10px 0;font-size:12px;white-space:pre-wrap}
+      .p-sign{margin-top:26px;font-size:12px}
+      .p-sign .line{margin-top:28px;border-top:1px solid #000;width:280px}
+    }
+  </style>
+</head>
+<body>
+
+<header class="no-print">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>BTX Docs Saúde — Gerador simples (Offline / PWA)</h1>
+        <div class="sub">Um documento por vez. Gera PDF via impressão (<b>Salvar como PDF</b>). Funciona offline com PWA.</div>
+      </div>
+
+      <div class="actions">
+        <span id="netPill" class="pill">Offline-ready</span>
+        <button class="ghost" type="button" onclick="fillToday()">Colocar data de hoje</button>
+        <button class="ghost" type="button" onclick="clearAll()">Limpar tudo</button>
+        <button id="btnInstall" class="warn" type="button" style="display:none" onclick="installPWA()">Instalar</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap no-print">
+  <div class="grid">
+
+    <section class="card">
+      <h2>1) Dados do Profissional (auto-salva)</h2>
+      <div class="row">
+        <div>
+          <label>Nome do Profissional</label>
+          <input id="profNome" placeholder="Ex: Orlando Abreu Gomes da Silva" />
+        </div>
+        <div>
+          <label>Conselho / Registro</label>
+          <input id="profReg" placeholder="Ex: CRO-PA 00000 | CRM-PA 00000" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Telefone</label>
+          <input id="profTel" placeholder="Ex: (91) 99999-9999" />
+        </div>
+        <div>
+          <label>Endereço</label>
+          <input id="profEnd" placeholder="Ex: Rua..., Bairro..., Cidade-PA" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Local padrão do documento</label>
+          <input id="docLocal" placeholder="Ex: Abaetetuba - PA" />
+        </div>
+        <div>
+          <label>Especialidade (opcional)</label>
+          <input id="profEsp" placeholder="Ex: Clínico Geral / Odontologia / etc." />
+        </div>
+      </div>
+      <div class="hint">Seus dados ficam guardados no aparelho (localStorage). Não vai pra nuvem.</div>
+    </section>
+
+    <section class="card">
+      <h2>2) Dados do Paciente</h2>
+      <div class="row">
+        <div>
+          <label>Nome do Paciente</label>
+          <input id="pacNome" placeholder="Ex: João Brasileiro" />
+        </div>
+        <div>
+          <label>Data de nascimento</label>
+          <input id="pacNasc" type="date" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Telefone</label>
+          <input id="pacTel" placeholder="Ex: (91) 9xxxx-xxxx" />
+        </div>
+        <div>
+          <label>Endereço</label>
+          <input id="pacEnd" placeholder="Ex: Rua..., Bairro..., Cidade-PA" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Data do documento</label>
+          <input id="docData" type="date" />
+        </div>
+        <div>
+          <label>Documento (ID opcional)</label>
+          <input id="pacDoc" placeholder="RG/CPF/Cartão SUS (opcional)" />
+        </div>
+      </div>
+      <div class="hint">Mínimo pra gerar PDF: <b>Nome do paciente</b>.</div>
+    </section>
+
+    <section class="card">
+      <h2>3) Ficha / Anamnese</h2>
+      <label>Motivo da consulta</label>
+      <input id="motivo" placeholder="Ex: Dor, retorno, avaliação..." />
+      <label style="margin-top:10px">Anamnese (texto livre)</label>
+      <textarea id="anamnese" placeholder="Queixa principal, HMA, antecedentes, alergias, meds em uso..."></textarea>
+      <label style="margin-top:10px">Plano / Conduta / Procedimentos</label>
+      <textarea id="plano" placeholder="Conduta, exames, procedimento realizado, orientação..."></textarea>
+
+      <div class="actions">
+        <button onclick="printDoc('ficha')">Gerar PDF — Ficha/Anamnese</button>
+      </div>
+      <div class="hint">No celular: impressão → selecionar <b>Salvar como PDF</b>.</div>
+    </section>
+
+    <section class="card">
+      <h2>4) Receituário (com modelos automáticos)</h2>
+
+      <div class="row">
+        <div>
+          <label>Modelo rápido</label>
+          <select id="rxModelo">
+            <option value="">— escolher —</option>
+            <option value="analgesico">Analgésico (exemplo)</option>
+            <option value="antiinflamatorio">Anti-inflamatório (exemplo)</option>
+            <option value="antibiotico">Antibiótico (exemplo)</option>
+          </select>
+        </div>
+        <div>
+          <label>Ação</label>
+          <div class="actions" style="margin-top:0">
+            <button class="secondary" type="button" onclick="aplicarModeloRX()">Aplicar modelo</button>
+            <button class="ghost" type="button" onclick="limparRX()">Limpar receita</button>
+          </div>
+        </div>
+      </div>
+
+      <label style="margin-top:10px">Medicamentos e orientações (editável)</label>
+      <textarea id="receitaTxt" placeholder="Você pode escrever livre aqui..."></textarea>
+
+      <div class="actions">
+        <button onclick="printDoc('receita')">Gerar PDF — Receituário</button>
+      </div>
+
+      <div class="hint">
+        Modelos são “base” pra você editar rápido. Se quiser, eu deixo 3 botões fixos (sem select) também.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5) Orçamento</h2>
+      <label>Descrição dos itens e valores</label>
+      <textarea id="orcamentoTxt" placeholder="- Procedimento X — R$ ...
+- Procedimento Y — R$ ...
+Total: R$ ..."></textarea>
+
+      <div class="actions">
+        <button onclick="printDoc('orcamento')">Gerar PDF — Orçamento</button>
+      </div>
+      <div class="hint">Sem soma automática (pra não dar bug). Você controla no texto.</div>
+    </section>
+
+    <section class="card">
+      <h2>6) Atestado</h2>
+      <label>Texto do atestado</label>
+      <textarea id="atestadoTxt" placeholder="Atesto para os devidos fins que..."></textarea>
+
+      <div class="actions">
+        <button class="secondary" type="button" onclick="modeloAtestado1Dia()">Modelo 01 dia</button>
+        <button onclick="printDoc('atestado')">Gerar PDF — Atestado</button>
+      </div>
+      <div class="hint">Troque “01 dia” por horas/dias conforme necessário.</div>
+    </section>
+
+    <section class="card">
+      <h2>7) Laudo</h2>
+      <div class="row">
+        <div>
+          <label>Título do laudo</label>
+          <input id="laudoTitulo" placeholder="Ex: Laudo Clínico / Avaliação / Parecer" />
+        </div>
+        <div>
+          <label>Referência/Exame (opcional)</label>
+          <input id="laudoRef" placeholder="Ex: RX, USG, ECG, exame físico..." />
+        </div>
+      </div>
+      <label style="margin-top:10px">Corpo do laudo (texto livre)</label>
+      <textarea id="laudoTxt" placeholder="Descrição, achados, conclusão, recomendações..."></textarea>
+
+      <div class="actions">
+        <button onclick="printDoc('laudo')">Gerar PDF — Laudo</button>
+      </div>
+      <div class="hint">Laudo simples e direto, do jeito que a vida real pede.</div>
+    </section>
+
+    <section class="card">
+      <h2>8) Recibo</h2>
+      <div class="row">
+        <div>
+          <label>Valor (R$)</label>
+          <input id="recValor" inputmode="decimal" placeholder="Ex: 150,00" />
+        </div>
+        <div>
+          <label>Forma de pagamento</label>
+          <select id="recPag">
+            <option value="">— selecionar —</option>
+            <option>Dinheiro</option>
+            <option>Pix</option>
+            <option>Cartão (débito)</option>
+            <option>Cartão (crédito)</option>
+            <option>Transferência</option>
+            <option>Outro</option>
+          </select>
+        </div>
+      </div>
+      <label style="margin-top:10px">Referente a (serviço/procedimento)</label>
+      <textarea id="recRef" placeholder="Ex: Atendimento/consulta, procedimento X, etc."></textarea>
+
+      <div class="actions">
+        <button onclick="printDoc('recibo')">Gerar PDF — Recibo</button>
+      </div>
+      <div class="hint">Recibo já sai com identificação do paciente e assinatura.</div>
+    </section>
+
+  </div>
+
+  <div class="footer">
+    Se quiser, o próximo salto “nível produto”: colocar logo BTX (leve), modelos de receita pediátrica, e campo de assinatura digital.
+  </div>
+</main>
+
+<div id="printArea"></div>
+
+<script>
+  /* helpers */
+  function $(id){ return document.getElementById(id); }
+  function val(id){ return (($(id).value || "") + "").trim(); }
+
+  function esc(s){
+    return (s||"")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;");
+  }
+
+  function prettyDate(iso){
+    if(!iso) return "";
+    const [y,m,d] = iso.split("-");
+    if(!y||!m||!d) return iso;
+    return `${d}/${m}/${y}`;
+  }
+
+  // data "hoje" sem bug de fuso
+  function fillToday(){
+    const d = new Date();
+    const tz = d.getTimezoneOffset() * 60000;
+    const localISO = new Date(d - tz).toISOString().slice(0,10);
+    $("docData").value = localISO;
+    if(!val("docLocal")) $("docLocal").value = "Abaetetuba - PA";
+  }
+
+  function clearAll(){
+    const ids = [
+      "pacNome","pacNasc","pacTel","pacEnd","pacDoc","docData",
+      "motivo","anamnese","plano",
+      "receitaTxt","orcamentoTxt","atestadoTxt",
+      "laudoTitulo","laudoRef","laudoTxt",
+      "recValor","recPag","recRef"
+    ];
+    ids.forEach(i=>$(i).value="");
+    // não apaga profissional (porque é pra ser prático)
+  }
+
+  /* auto-save profissional + local */
+  const PROF_KEYS = ["profNome","profReg","profTel","profEnd","docLocal","profEsp"];
+
+  function saveProf(){
+    const obj = {};
+    PROF_KEYS.forEach(k => obj[k] = $(k).value || "");
+    localStorage.setItem("btx_prof", JSON.stringify(obj));
+  }
+  function loadProf(){
+    try{
+      const raw = localStorage.getItem("btx_prof");
+      if(!raw) return;
+      const obj = JSON.parse(raw);
+      PROF_KEYS.forEach(k => {
+        if(obj[k] != null && !val(k)) $(k).value = obj[k];
+      });
+    }catch(e){}
+  }
+
+  window.addEventListener("load", ()=>{
+    loadProf();
+    if(!val("docLocal")) $("docLocal").value = "Abaetetuba - PA";
+    // status online/offline
+    updateNetPill();
+  });
+  PROF_KEYS.forEach(id=>{
+    const el = $(id);
+    if(el) el.addEventListener("input", saveProf);
+  });
+
+  function updateNetPill(){
+    const p = $("netPill");
+    if(navigator.onLine){
+      p.textContent = "Online";
+      p.style.borderColor = "rgba(34,197,94,.35)";
+      p.style.background = "rgba(34,197,94,.10)";
+      p.style.color = "#dcfce7";
+    }else{
+      p.textContent = "Offline";
+      p.style.borderColor = "rgba(255,255,255,.22)";
+      p.style.background = "rgba(255,255,255,.06)";
+      p.style.color = "#e5e7eb";
+    }
+  }
+  window.addEventListener("online", updateNetPill);
+  window.addEventListener("offline", updateNetPill);
+
+  /* Receituário: modelos rápidos (exemplos editáveis) */
+  function aplicarModeloRX(){
+    const m = val("rxModelo");
+    if(!m) return;
+    const base = {
+      analgesico:
+`1) Dipirona 500 mg — tomar 1 comp. a cada 6/6h se dor, por 2 a 3 dias.
+OU Paracetamol 500–750 mg — 1 comp. a cada 6/6h se dor (conforme avaliação).
+
+Orientações:
+- Não exceder dose diária.
+- Retornar se piora / sinais de alarme.`,
+      antiinflamatorio:
+`1) Ibuprofeno 400 mg — tomar 1 comp. a cada 8/8h após alimentação, por 3 dias (se indicado).
+OU Naproxeno 250–500 mg — 12/12h (conforme avaliação).
+
+Orientações:
+- Evitar em gastrite/úlcera/insuficiência renal/gestação (avaliar).
+- Suspender se dor gástrica importante.`,
+      antibiotico:
+`1) Amoxicilina 500 mg — tomar 1 cáps. a cada 8/8h por 7 dias (se indicado).
+OU Azitromicina 500 mg — 1 comp. ao dia por 3 dias (conforme avaliação).
+
+Orientações:
+- Usar somente se houver indicação clínica.
+- Completar o esquema.
+- Atenção a alergias.`
+    };
+    $("receitaTxt").value = base[m] || "";
+  }
+  function limparRX(){ $("receitaTxt").value=""; $("rxModelo").value=""; }
+
+  /* atestado modelo */
+  function modeloAtestado1Dia(){
+    const nome = val("pacNome") || "o(a) paciente acima identificado(a)";
+    $("atestadoTxt").value =
+`Atesto para os devidos fins que ${nome} esteve em atendimento nesta data, necessitando de repouso por 01 (um) dia.`;
+  }
+
+  /* impressão */
+  function baseHeader(docTitle){
+    const profNome = esc(val("profNome"));
+    const profReg  = esc(val("profReg"));
+    const profTel  = esc(val("profTel"));
+    const profEnd  = esc(val("profEnd"));
+    const profEsp  = esc(val("profEsp"));
+
+    const pacNome  = esc(val("pacNome"));
+    const pacNasc  = esc(prettyDate(val("pacNasc")));
+    const pacTel   = esc(val("pacTel"));
+    const pacEnd   = esc(val("pacEnd"));
+    const pacDoc   = esc(val("pacDoc"));
+
+    const dataDoc  = esc(prettyDate(val("docData")));
+    const localDoc = esc(val("docLocal"));
+
+    const fileHint = `${pacNome || "PACIENTE"} - ${docTitle} - ${dataDoc || ""}`.replace(/\s+/g," ").trim();
+
+    return `
+      <div class="print-doc">
+        <div class="p-brand">
+          <div class="left">BTX Docs Saúde</div>
+          <div class="right">Gerador simples offline</div>
+        </div>
+
+        <div class="p-title">${docTitle}</div>
+        <div class="p-sub">${localDoc ? localDoc : ""}${(localDoc && dataDoc) ? " — " : ""}${dataDoc ? dataDoc : ""}</div>
+        <div class="p-file"><b>Arquivo sugerido:</b> ${fileHint}</div>
+
+        <div class="p-line"></div>
+
+        <div class="p-row"><b>Profissional:</b> ${profNome || "-"}</div>
+        <div class="p-row"><b>Registro:</b> ${profReg || "-"}</div>
+        ${profEsp ? `<div class="p-row"><b>Especialidade:</b> ${profEsp}</div>` : ``}
+        <div class="p-row"><b>Contato:</b> ${profTel || "-"}</div>
+        <div class="p-row"><b>Endereço:</b> ${profEnd || "-"}</div>
+
+        <div class="p-line"></div>
+
+        <div class="p-row"><b>Paciente:</b> ${pacNome || "-"}</div>
+        <div class="p-row"><b>Nascimento:</b> ${pacNasc || "-"}</div>
+        <div class="p-row"><b>Contato:</b> ${pacTel || "-"}</div>
+        <div class="p-row"><b>Endereço:</b> ${pacEnd || "-"}</div>
+        ${pacDoc ? `<div class="p-row"><b>Documento:</b> ${pacDoc}</div>` : ``}
+
+        <div class="p-line"></div>
+    `;
+  }
+
+  function baseFooter(){
+    const profNome = esc(val("profNome"));
+    const profReg  = esc(val("profReg"));
+    return `
+        <div class="p-sign">
+          <div>Assinatura / Carimbo</div>
+          <div class="line"></div>
+          <div>${profNome || ""}${(profNome && profReg) ? " — " : ""}${profReg || ""}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function validateMin(){
+    if(!val("pacNome")){
+      alert("Preencha pelo menos o NOME do paciente.");
+      return false;
+    }
+    if(!val("docData")) fillToday();
+    return true;
+  }
+
+  function printDoc(type){
+    if(!validateMin()) return;
+
+    const printArea = $("printArea");
+    let html = "";
+
+    if(type === "ficha"){
+      html += baseHeader("FICHA CLÍNICA / ANAMNESE");
+      html += `<div class="p-block"><b>Motivo da consulta:</b>\n${esc(val("motivo")) || "-"}</div>`;
+      html += `<div class="p-block"><b>Anamnese:</b>\n${esc(val("anamnese")) || "-"}</div>`;
+      html += `<div class="p-block"><b>Plano / Conduta / Procedimentos:</b>\n${esc(val("plano")) || "-"}</div>`;
+      html += baseFooter();
+    }
+
+    if(type === "receita"){
+      html += baseHeader("RECEITUÁRIO");
+      html += `<div class="p-block"><b>Prescrição / Orientações:</b>\n${esc(val("receitaTxt")) || "-"}</div>`;
+      html += baseFooter();
+    }
+
+    if(type === "orcamento"){
+      html += baseHeader("ORÇAMENTO");
+      html += `<div class="p-block"><b>Itens:</b>\n${esc(val("orcamentoTxt")) || "-"}</div>`;
+      html += baseFooter();
+    }
+
+    if(type === "atestado"){
+      html += baseHeader("ATESTADO");
+      html += `<div class="p-block">${esc(val("atestadoTxt")) || "-"}</div>`;
+      html += baseFooter();
+    }
+
+    if(type === "laudo"){
+      html += baseHeader("LAUDO");
+      const titulo = esc(val("laudoTitulo"));
+      const ref    = esc(val("laudoRef"));
+      if(titulo) html += `<div class="p-block"><b>Título:</b> ${titulo}</div>`;
+      if(ref)    html += `<div class="p-block"><b>Referência:</b> ${ref}</div>`;
+      html += `<div class="p-block"><b>Descrição / Conclusão:</b>\n${esc(val("laudoTxt")) || "-"}</div>`;
+      html += baseFooter();
+    }
+
+    if(type === "recibo"){
+      html += baseHeader("RECIBO");
+      const v = esc(val("recValor"));
+      const p = esc(val("recPag"));
+      const r = esc(val("recRef"));
+      html += `<div class="p-block"><b>Valor:</b> R$ ${v || "-"}</div>`;
+      html += `<div class="p-block"><b>Pagamento:</b> ${p || "-"}</div>`;
+      html += `<div class="p-block"><b>Referente a:</b>\n${r || "-"}</div>`;
+      html += baseFooter();
+    }
+
+    printArea.innerHTML = html;
+    window.print();
+  }
+
+  /* PWA: install prompt */
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e)=>{
+    e.preventDefault();
+    deferredPrompt = e;
+    $("btnInstall").style.display = "inline-block";
+  });
+
+  async function installPWA(){
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    $("btnInstall").style.display = "none";
+  }
+
+  /* Service Worker */
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", ()=>{
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    });
+  }
+</script>
+
+</body>
+</html>
